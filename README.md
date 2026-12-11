@@ -1,70 +1,112 @@
 # Boostify Docs
 
-Plugin tài liệu (knowledge base) thay thế weDocs cho boostifythemes.com — giữ nguyên dữ liệu, URL và giao diện.
+A documentation / knowledge base plugin for WordPress, built for [boostifythemes.com](https://boostifythemes.com/documentation/). It is a drop-in replacement for weDocs: it keeps your existing data, URLs and front-end look, and comes with a one-click migration tool.
 
-## Vì sao không phải nhập lại dữ liệu
+- **Requires:** WordPress 6.0+, PHP 7.4+
+- **License:** GPL-2.0-or-later
 
-| Dữ liệu weDocs | Nơi lưu | Boostify Docs |
+## Why you don't need to re-import your data
+
+| weDocs data | Stored in | Boostify Docs |
 |---|---|---|
-| Doc → Section → Article | `wp_posts`, post type `docs` | Dùng chung, **không copy** |
-| Tag | taxonomy `doc_tag` | Dùng chung |
-| Thứ tự section / bài viết | `menu_order` | Dùng chung. Riêng các theme (doc cấp cao nhất) luôn xếp mới tạo lên trước |
-| URL `/docs/...`, `/doc-tag/...` | rewrite slug | Giữ nguyên |
-| Lượt vote "Was this helpful?" | meta `positive` / `negative` | Copy sang `_bdocs_positive` / `_bdocs_negative` |
-| Cài đặt | option `wedocs_settings` | Copy sang `bdocs_settings` |
-| Shortcode `[wedocs]` | Nội dung trang / Elementor | Vẫn chạy (alias). Có tuỳ chọn đổi sang `[boostify_docs]`, có backup + rollback |
+| Doc → Section → Article | `wp_posts`, post type `docs` | Shared, **not copied** |
+| Tags | taxonomy `doc_tag` | Shared |
+| Section / article order | `menu_order` | Shared. Top-level docs (themes) are always listed newest first |
+| URLs `/docs/...`, `/doc-tag/...` | rewrite slugs | Unchanged |
+| "Was this helpful?" votes | meta `positive` / `negative` | Copied to `_bdocs_positive` / `_bdocs_negative` |
+| Settings | option `wedocs_settings` | Copied to `bdocs_settings` |
+| `[wedocs]` shortcode | Page content / Elementor | Still works (alias). Optional conversion to `[boostify_docs]`, with backup and rollback |
 
-Giao diện dùng markup với class `boostifydoc-*` (đổi từ `wedocs-*`), kèm CSS + icon font `assets/fonts/boostifydoc.*`. CSS tuỳ biến của theme đang nhắm `.wedocs-*` cần đổi sang `.boostifydoc-*`.
+The front end uses `boostifydoc-*` classes (renamed from `wedocs-*`), plus its own CSS and icon font (`assets/fonts/boostifydoc.*`). Any custom theme CSS that targets `.wedocs-*` needs to be updated to `.boostifydoc-*`.
 
-## Các bước chuyển đổi (trên site thật)
+## Migrating from weDocs (on a live site)
 
-1. Backup database.
-2. Upload thư mục `boostify-docs` vào `wp-content/plugins/` và **Activate** (weDocs vẫn bật — Boostify Docs ở chế độ chờ).
-3. Vào **Docs → Migrate from weDocs**, xem bảng "What was found", bấm **Run migration**.
-4. Bấm **Deactivate weDocs** (cùng trang). Chưa xoá weDocs vội.
-5. Purge LiteSpeed Cache, kiểm tra `/documentation/` và vài bài viết.
-6. Muốn quay lại: bật lại weDocs (dữ liệu bài viết không đổi).
+1. Back up the database.
+2. Upload the `boostify-docs` folder to `wp-content/plugins/` and **activate** it. While weDocs is still active, Boostify Docs stays in standby mode.
+3. Go to **Docs → Migrate from weDocs**, review the "What was found" table, then click **Run migration**.
+4. Click **Deactivate weDocs** on the same page. Don't delete weDocs yet.
+5. Purge your page cache (e.g. LiteSpeed Cache) and check `/documentation/` and a few articles.
+6. To roll back, simply re-activate weDocs — your posts are untouched.
 
-WP-CLI: `wp boostify-docs migrate` (thêm `--shortcodes` để đổi luôn shortcode).
+WP-CLI:
 
-## Tính năng
+```bash
+wp boostify-docs migrate              # add --shortcodes to also convert shortcodes
+```
 
-- Post type phân cấp Doc / Section / Article, tag, block editor.
-- **Docs Manager**: cây tài liệu, kéo-thả sắp xếp section/bài viết, thêm section/article nhanh. Theme xếp theo ngày tạo, mới nhất lên đầu, giống trang danh sách ngoài site.
-- Trang danh sách (giao diện card kiểu BetterDocs): `[boostify_docs col="2" items="10" more="Explore More" search="yes" theme_filter="yes"]` (hoặc `[wedocs ...]`).
-  - Ô tìm kiếm có dropdown chọn theme: kết quả hiện ngay khi gõ (tìm cả tiêu đề và nội dung), chỉ trong theme đã chọn; Enter/Search mở trang kết quả `?s=…&post_type=docs&bdocs_theme=ID` cũng đã lọc theo theme.
-  - Màu nhấn đổi trong Docs → Settings → Accent color; icon card lấy từ Featured image của doc (theme).
-- Trang bài viết (giao diện mới, kiểu BetterDocs, 3 cột):
-  - Trái: tên theme, ô tìm kiếm ⌘K **chỉ tìm trong theme đang xem** (tìm cả tiêu đề lẫn nội dung), danh sách section/bài có số lượng, mục đang xem tự mở.
-  - Giữa: breadcrumb, tiêu đề, thời gian đọc, ngày cập nhật, nút in; nội dung; "Was this helpful?"; bài trước/sau theo thứ tự đọc của cả theme; hộp "Still stuck? How can we help?" dẫn tới trang contact.
-  - Phải: outline "In This Documentation" tự lấy từ heading (H2–H4) và các dòng chỉ có chữ in đậm, tô sáng mục đang đọc khi cuộn; nút chia sẻ Facebook / X / LinkedIn / Pinterest.
-  - Dưới 1200px outline chuyển vào đầu bài (thu gọn); dưới 860px sidebar thành nút mở.
-- Lightbox ảnh: bấm vào ảnh trong bài để xem ảnh gốc full size (lấy bản lớn nhất trong srcset), chuyển ảnh bằng mũi tên / vuốt, Esc để đóng. Tắt ở **Docs → Settings**. Muốn bỏ lightbox cho một ảnh: thêm class `bdocs-no-lightbox` vào khối ảnh.
-- Link "How can we help?": **Docs → Settings → "How can we help?" link** (chọn trang, hoặc nhập URL riêng). Để trống thì dùng `/contact/`.
-- Tìm nhanh ⌘K / Ctrl+K (modal).
-- "Was this article helpful?" (chống vote trùng bằng cookie + giới hạn theo IP), cột Votes trong danh sách admin.
-- Form "Still stuck? How can we help?" gửi mail (nonce lấy mới khi gửi nên chạy tốt với page cache, có honeypot + giới hạn).
-- Anchor `#` cho H2/H3.
-- **Doc Templates** (Docs → Templates): bộ bài mẫu Doc → Section → Article dùng chung cho mọi theme.
-  - Tạo template: "Create a template from existing docs" — chọn doc của một theme có sẵn, plugin copy cả cây và thay tên theme bằng biến (URL ảnh/link giữ nguyên). Hoặc "Add New Template" để soạn từ đầu.
-  - Biến: `{{theme_name}}` (Woostify), `{{THEME_NAME}}` (WOOSTIFY), `{{theme_slug}}` (woostify) — được thay trong tiêu đề, nội dung, excerpt, custom field (cả dữ liệu Elementor).
-  - Tạo docs cho theme mới: chọn template, nhập tên theme (slug tự sinh) và trạng thái (mặc định Draft) → bấm **Generate docs**. Doc gốc có URL `/docs/{slug}/`; báo lỗi nếu slug đã tồn tại.
-  - Template là post type riêng `bdocs_template`, không public: không hiện trên site, search hay sitemap. Kéo-thả sắp xếp như Docs Manager.
-  - WP-CLI: `wp boostify-docs generate <template-id> --name="Woostify" [--slug=woostify] [--status=publish] [--thumbnail]`.
-- Override template từ theme: copy file trong `templates/` vào `{theme}/boostify-docs/`.
+## Features
 
-## Cấu trúc
+### Content & admin
+
+- Hierarchical Doc / Section / Article post type, tags, block editor support.
+- **Docs Manager**: a tree view of all docs with drag-and-drop ordering for sections and articles, plus quick "add section / add article". Themes are sorted by creation date, newest first, matching the public listing.
+- **Votes** column in the admin list.
+
+### Docs listing page
+
+Card-style layout via shortcode:
 
 ```
-boostify-docs.php            bootstrap, chế độ chờ khi weDocs còn bật
-includes/functions.php       settings, template tags (breadcrumb, nav, listing)
-includes/class-post-types.php
-includes/class-walker.php    sidebar walker (wd-state-*, boostifydoc-caret)
-includes/class-frontend.php  template loader, assets, shortcode
-includes/class-ajax.php      vote, search index, contact, sắp xếp
-includes/class-admin.php     Docs Manager, Settings
-includes/class-migrator.php  công cụ migrate + rollback + WP-CLI
-includes/class-templates.php doc templates + generate docs theme mới
-templates/                   single-docs, shortcode-grid, search-modal
-assets/                      css, js, icon font
+[boostify_docs col="2" items="10" more="Explore More" search="yes" theme_filter="yes"]
 ```
+
+(`[wedocs ...]` works too.)
+
+- Search box with a theme dropdown: live results as you type (title and content), limited to the selected theme. Pressing Enter / Search opens the results page `?s=…&post_type=docs&bdocs_theme=ID`, also filtered by theme.
+- Accent color is configurable in **Docs → Settings → Accent color**; card icons come from each doc's featured image.
+
+### Single article page
+
+Three-column layout:
+
+- **Left:** theme name, a ⌘K search box that **only searches the current theme** (title and content), and the section/article list with counts; the current item opens automatically.
+- **Center:** breadcrumb, title, reading time, last-updated date, print button; the content; "Was this helpful?"; previous/next links following the reading order of the whole theme; a "Still stuck? How can we help?" box linking to your contact page.
+- **Right:** an "In This Documentation" outline built from headings (H2–H4) and bold-only lines, highlighting the section you're reading as you scroll; share buttons for Facebook / X / LinkedIn / Pinterest.
+- Below 1200px the outline moves to the top of the article (collapsed); below 860px the sidebar becomes a toggle button.
+
+### Other
+
+- **Image lightbox:** click an image to view the full-size original (the largest `srcset` candidate), navigate with arrow keys or swipe, close with Esc. Can be disabled in **Docs → Settings**. To exclude a single image, add the `bdocs-no-lightbox` class to its block.
+- **"How can we help?" link:** set it in **Docs → Settings → "How can we help?" link** (pick a page or enter a custom URL). Defaults to `/contact/`.
+- **Quick search** modal with ⌘K / Ctrl+K.
+- **"Was this article helpful?"** voting, with duplicate-vote protection (cookie + per-IP limit).
+- **"Still stuck?" contact form** that sends email. The nonce is fetched fresh on submit so it works behind page caches; includes a honeypot and rate limiting.
+- `#` anchor links on H2/H3 headings.
+
+### Doc Templates
+
+**Docs → Templates** lets you define a reusable Doc → Section → Article set that can be applied to any theme.
+
+- **Create a template** from existing docs ("Create a template from existing docs"): pick a theme's doc and the plugin copies the whole tree, replacing the theme name with variables (image/link URLs are kept as-is). Or use **Add New Template** to write one from scratch.
+- **Variables:** `{{theme_name}}` (Woostify), `{{THEME_NAME}}` (WOOSTIFY), `{{theme_slug}}` (woostify). They are replaced in titles, content, excerpts and custom fields (including Elementor data).
+- **Generate docs for a new theme:** choose a template, enter the theme name (the slug is generated automatically) and a status (Draft by default), then click **Generate docs**. The root doc lives at `/docs/{slug}/`; you'll get an error if the slug already exists.
+- Templates use a separate, non-public post type `bdocs_template`: they never appear on the site, in search or in sitemaps. They support the same drag-and-drop ordering as the Docs Manager.
+- WP-CLI:
+
+```bash
+wp boostify-docs generate <template-id> --name="Woostify" [--slug=woostify] [--status=publish] [--thumbnail]
+```
+
+### Theme overrides
+
+Copy any file from `templates/` into `{your-theme}/boostify-docs/` to override it.
+
+## Project structure
+
+```
+boostify-docs.php             bootstrap; standby mode while weDocs is active
+uninstall.php                 cleanup on uninstall
+includes/functions.php        settings, template tags (breadcrumb, nav, listing)
+includes/class-post-types.php post types and taxonomy
+includes/class-frontend.php   template loader, assets, shortcode
+includes/class-ajax.php       voting, search index, contact form, ordering
+includes/class-admin.php      Docs Manager, Settings
+includes/class-migrator.php   migration tool, rollback, WP-CLI
+includes/class-templates.php  doc templates and new-theme doc generation
+templates/                    single-docs, shortcode-grid, search-modal
+assets/                       CSS, JS, icon font
+```
+
+## License
+
+GPL-2.0-or-later. See the [GNU General Public License v2](https://www.gnu.org/licenses/gpl-2.0.html).
